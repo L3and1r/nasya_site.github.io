@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Для самой-самой лучшей Насти!</title>
+    <!-- Подключаем Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Подключаем мягкие округлые шрифты с поддержкой кириллицы -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Nunito', 'sans-serif'],
+                        display: ['Comfortaa', 'cursive'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Базовые настройки для предотвращения случайного скролла и выделения текста при свайпах */
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            overscroll-behavior: none;
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #fff1f5 0%, #ffe4ec 45%, #f5e8ff 100%);
+        }
+
+        /* Плавающие фоновые пузырьки / сердечки */
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg) scale(1); }
+            50% { transform: translateY(-18px) rotate(8deg) scale(1.05); }
+        }
+        .animate-float-slow {
+            animation: floatSlow 6s ease-in-out infinite;
+        }
+        .animate-float-delayed {
+            animation: floatSlow 7.5s ease-in-out 2s infinite;
+        }
+
+        /* Анимация подсказки свайпа влево-вправо */
+        @keyframes swipeHint {
+            0%, 100% { transform: translateX(0) rotate(0deg); }
+            25% { transform: translateX(-18px) rotate(-8deg); }
+            75% { transform: translateX(18px) rotate(8deg); }
+        }
+        .animate-swipe-hint {
+            animation: swipeHint 2.4s ease-in-out infinite;
+        }
+
+        /* Анимация поворота телефона на экране предупреждения */
+        @keyframes rotatePhone {
+            0%, 15% { transform: rotate(-90deg); }
+            45%, 70% { transform: rotate(0deg); }
+            85%, 100% { transform: rotate(-90deg); }
+        }
+        .animate-rotate-phone {
+            animation: rotatePhone 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+            transform-origin: center center;
+        }
+
+        /* Пульсация сердечка для финальных карточек */
+        @keyframes heartPulse {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.22); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.15); }
+        }
+        .animate-heart-pulse {
+            animation: heartPulse 1.8s ease-in-out infinite;
+        }
+
+        /* Блик для особенных финальных карточек */
+        @keyframes shimmer {
+            0% { transform: translateX(-120%) skewX(-20deg); }
+            100% { transform: translateX(220%) skewX(-20deg); }
+        }
+        .card-shimmer::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 50%;
+            height: 100%;
+            background: linear-gradient(
+                to right,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.35) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+            animation: shimmer 3.5s infinite;
+            pointer-events: none;
+        }
+
+        /* Частицы при свайпе и финале */
+        @keyframes particleFly {
+            0% {
+                opacity: 1;
+                transform: translate(0, 0) scale(0.6) rotate(0deg);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(var(--tx), var(--ty)) scale(1.35) rotate(var(--rot));
+            }
+        }
+        .particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 60;
+            animation: particleFly var(--dur, 1.1s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Блокировка горизонтальной ориентации через CSS media query + JS-класс */
+        #orientation-lock {
+            display: none;
+        }
+        @media screen and (orientation: landscape) and (max-width: 950px) {
+            #orientation-lock {
+                display: flex !important;
+            }
+        }
+        body.is-landscape-mobile #orientation-lock {
+            display: flex !important;
+        }
+
+        /* Плавные переходы карточек */
+        .swipe-card {
+            touch-action: none;
+            will-change: transform, opacity;
+            transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.35s ease, box-shadow 0.35s ease;
+        }
+        .swipe-card.is-dragging {
+            transition: none !important;
+        }
+    </style>
+</head>
+<body class="relative flex flex-col items-center justify-between text-rose-950">
+
+    <!-- ЭКРАН БЛОКИРОВКИ ГОРИЗОНТАЛЬНОГО РЕЖИМА -->
+    <div id="orientation-lock" class="fixed inset-0 z-[100] flex-col items-center justify-center p-6 text-center bg-gradient-to-br from-rose-100 via-pink-100 to-purple-100 backdrop-blur-xl">
+        <div class="bg-white/80 backdrop-blur-md border border-white/90 shadow-2xl rounded-3xl p-7 max-w-sm w-full flex flex-col items-center">
+            <!-- Анимированная SVG-иллюстрация поворота смартфона -->
+            <div class="relative w-28 h-28 flex items-center justify-center mb-4">
+                <div class="absolute inset-0 bg-pink-200/50 rounded-full blur-xl"></div>
+                <svg class="w-20 h-20 animate-rotate-phone text-rose-500 drop-shadow-md" viewBox="0 0 64 64" fill="none">
+                    <!-- Корпус телефона -->
+                    <rect x="17" y="6" width="30" height="52" rx="6" fill="#FFF" stroke="currentColor" stroke-width="3.5"/>
+                    <!-- Экран -->
+                    <rect x="21" y="13" width="22" height="36" rx="2" fill="#FFE4EC"/>
+                    <!-- Динамик -->
+                    <line x1="28" y1="9.5" x2="36" y2="9.5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+                    <!-- Кнопка домой -->
+                    <circle cx="32" cy="53" r="1.8" fill="currentColor"/>
+                    <!-- Сердечко на экране -->
+                    <path d="M32 36.5C32 36.5 25 31.8 25 27.3C25 25.1 26.7 23.5 28.8 23.5C30.1 23.5 31.3 24.2 32 25.2C32.7 24.2 33.9 23.5 35.2 23.5C37.3 23.5 39 25.1 39 27.3C39 31.8 32 36.5 32 36.5Z" fill="#F43F5E"/>
+                </svg>
+                <!-- Стрелочка поворота -->
+                <svg class="w-7 h-7 text-purple-500 absolute -right-1 top-2" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                    <path d="M3 3v5h5"/>
+                </svg>
+            </div>
+
+            <h2 class="font-display text-xl font-bold text-rose-900 mb-2 leading-snug">
+                Пожалуйста, переверни телефон вертикально 📱
+            </h2>
+            <p class="text-sm font-semibold text-rose-600/90 leading-relaxed">
+                Этот маленький сюрприз создан специально для вертикального экрана 
+            </p>
+        </div>
+    </div>
+
+    <!-- МЯГКИЙ ДЕКОРАТИВНЫЙ ФОН -->
+    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+        <div class="absolute -top-12 -left-12 w-56 h-56 rounded-full bg-pink-300/30 blur-3xl animate-float-slow"></div>
+        <div class="absolute top-1/3 -right-14 w-64 h-64 rounded-full bg-purple-300/25 blur-3xl animate-float-delayed"></div>
+        <div class="absolute -bottom-16 left-1/4 w-60 h-60 rounded-full bg-amber-200/35 blur-3xl animate-float-slow"></div>
+        
+        <!-- Ненавязчивые парящие декоративные иконки -->
+        <div class="absolute top-10 left-7 text-pink-300/70 text-2xl animate-float-slow">✦</div>
+        <div class="absolute top-20 right-9 text-rose-300/70 text-xl animate-float-delayed">👍</div>
+        <div class="absolute bottom-24 left-8 text-purple-300/70 text-xl animate-float-delayed">✿</div>
+        <div class="absolute bottom-32 right-8 text-pink-300/70 text-2xl animate-float-slow">✦</div>
+    </div>
+
+    <!-- ВЕРХНИЙ КОЛОНТИТУЛ (СЧЕТЧИК И ПРОГРЕСС) -->
+    <header id="top-bar" class="relative z-20 w-full max-w-md px-5 pt-4 pb-2 flex items-center justify-between opacity-0 transition-opacity duration-500 pointer-events-none">
+        <div class="flex items-center gap-2 bg-white/70 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-sm border border-white/80">
+            <span class="text-rose-500 text-sm"></span>
+            <span class="text-xs font-extrabold tracking-wide text-rose-800 uppercase">Для тебя, Настя!</span>
+        </div>
+
+        <div class="flex items-center gap-2.5 bg-white/70 backdrop-blur-md px-3.5 py-1.5 rounded-full shadow-sm border border-white/80">
+            <div class="w-20 h-2 bg-rose-100 rounded-full overflow-hidden">
+                <div id="progress-fill" class="h-full bg-gradient-to-r from-pink-400 to-rose-500 rounded-full transition-all duration-300" style="width: 0%;"></div>
+            </div>
+            <span id="progress-text" class="text-xs font-extrabold text-rose-700 tabular-nums">1 / 18</span>
+        </div>
+    </header>
+
+    <!-- ОСНОВНАЯ РАБОЧАЯ ОБЛАСТЬ -->
+    <main class="relative z-10 flex-1 w-full max-w-md px-5 flex items-center justify-center">
+        
+        <!-- 1. ПРИВЕТСТВЕННЫЙ ЭКРАН (ПЕРВЫЙ ЭКРАН) -->
+        <section id="welcome-screen" class="w-full flex flex-col items-center justify-center transition-all duration-500">
+            <div id="welcome-card" class="swipe-card relative w-full aspect-[3/4] max-h-[500px] bg-white/85 backdrop-blur-xl rounded-[2rem] p-7 shadow-[0_20px_50px_rgba(244,63,94,0.18)] border-2 border-white flex flex-col items-center justify-between text-center cursor-grab active:cursor-grabbing">
+                
+                <!-- Верхний стикер-конвертик -->
+                <div class="mt-2 relative flex items-center justify-center">
+                    <div class="absolute w-24 h-24 bg-pink-200/60 rounded-full blur-xl"></div>
+                    <div class="relative w-20 h-20 rounded-3xl bg-gradient-to-br from-pink-100 to-rose-200 border-2 border-white shadow-md flex items-center justify-center">
+                        <svg class="w-11 h-11 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="4" width="20" height="16" rx="4" fill="#FFF1F2"/>
+                            <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>
+                            <path d="M12 15.5c-.5-.4-2.5-1.9-2.5-3.2 0-.8.6-1.4 1.4-1.4.5 0 .9.2 1.1.6.2-.4.6-.6 1.1-.6.8 0 1.4.6 1.4 1.4 0 1.3-2 2.8-2.5 3.2z" fill="#F43F5E" stroke="none"/>
+                        </svg>
+                    </div>
+                </div>
+
+                <!-- Обязательная приветственная фраза пользователя -->
+                <div class="px-1 my-auto">
+                    <h1 class="font-display text-xl sm:text-2xl font-bold text-rose-950 leading-relaxed">
+                        Тута будет, что-то типа карточек как. Можешь сдвигать влево и вправо
+                    </h1>
+                </div>
+
+                <!-- Анимация жеста свайпа + кнопка старта -->
+                <div class="w-full flex flex-col items-center gap-4 mb-1">
+                    <div class="flex items-center gap-3 text-rose-400 text-xs font-bold bg-rose-50/90 px-4 py-2 rounded-full border border-rose-100">
+                        <span>← влево</span>
+                        <span class="inline-block animate-swipe-hint text-lg">👆</span>
+                        <span>вправо →</span>
+                    </div>
+
+                    <button id="start-btn" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-gradient-to-r from-pink-500 via-rose-500 to-pink-500 text-white font-display font-bold text-base shadow-[0_10px_25px_rgba(244,63,94,0.35)] hover:shadow-[0_12px_30px_rgba(244,63,94,0.45)] active:scale-95 transition-all">
+                        Начать ✨
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. КОЛОДА СВАЙП-КАРТОЧЕК -->
+        <section id="deck-screen" class="hidden relative w-full aspect-[3/4] max-h-[510px] items-center justify-center">
+            <!-- Сюда JS динамически рендерит стопку карточек -->
+            <div id="cards-stack" class="relative w-full h-full"></div>
+        </section>
+
+        <!-- 3. ФИНАЛЬНЫЙ ЭКРАН ПОСЛЕ ВСЕХ КАРТОЧЕК -->
+        <section id="final-screen" class="hidden w-full flex-col items-center justify-center transition-all duration-500">
+            <div class="w-full aspect-[3/4] max-h-[500px] bg-gradient-to-br from-rose-500 via-pink-500 to-amber-400 rounded-[2rem] p-7 shadow-[0_24px_60px_rgba(244,63,94,0.35)] border-2 border-white/80 flex flex-col items-center justify-between text-center text-white relative overflow-hidden">
+                
+                <!-- Декоративные круги внутри финальной карточки -->
+                <div class="absolute -top-10 -right-10 w-40 h-40 bg-white/15 rounded-full blur-xl"></div>
+                <div class="absolute -bottom-10 -left-10 w-40 h-40 bg-amber-200/20 rounded-full blur-xl"></div>
+
+                <div class="mt-4 w-24 h-24 rounded-full bg-white/20 backdrop-blur-md border border-white/40 flex items-center justify-center shadow-lg animate-heart-pulse">
+                    <span class="text-5xl">✨</span>
+                </div>
+
+                <div class="my-auto px-2">
+                    <p class="text-xs uppercase tracking-[0.2em] font-extrabold text-pink-100 mb-3">
+                        Ты ЛУЧШАЯ!
+                    </p>
+                    <h2 class="font-display text-2xl sm:text-3xl font-bold leading-snug drop-shadow-sm">
+                        И помни об этом всегда ✨
+                    </h2>
+                </div>
+
+                <button id="restart-btn" type="button" class="w-full py-3.5 px-6 rounded-2xl bg-white text-rose-600 font-display font-bold text-base shadow-lg hover:bg-rose-50 active:scale-95 transition-all">
+                    Посмотреть ещё раз ↻
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- НИЖНЯЯ ПАНЕЛЬ УПРАВЛЕНИЯ (ДЛЯ УДОБСТВА И ВОЗВРАТА НАЗАД) -->
+    <footer id="bottom-controls" class="relative z-20 w-full max-w-md px-6 pb-6 pt-2 flex items-center justify-center gap-5 opacity-0 transition-opacity duration-500 pointer-events-none">
+        <!-- Кнопка свайпа влево -->
+        <button id="btn-swipe-left" type="button" aria-label="Свайп влево" class="w-14 h-14 rounded-full bg-white/85 backdrop-blur-md border border-white shadow-lg flex items-center justify-center text-rose-500 text-2xl hover:scale-105 active:scale-90 transition-all">
+            ✨
+        </button>
+
+        <!-- Кнопка "Назад" (вернуть предыдущую карточку) -->
+        <button id="btn-undo" type="button" aria-label="Вернуть карточку" disabled class="px-4 py-2.5 rounded-full bg-white/75 backdrop-blur-md border border-white shadow-md flex items-center gap-1.5 text-xs font-extrabold text-rose-700 disabled:opacity-40 disabled:pointer-events-none hover:bg-white active:scale-95 transition-all">
+            <span>↺</span>
+            <span>Назад</span>
+        </button>
+
+        <!-- Кнопка свайпа вправо -->
+        <button id="btn-swipe-right" type="button" aria-label="Свайп вправо" class="w-14 h-14 rounded-full bg-white/85 backdrop-blur-md border border-white shadow-lg flex items-center justify-center text-rose-500 text-2xl hover:scale-105 active:scale-90 transition-all">
+            ✨
+        </button>
+    </footer>
+
+    <script>
+        /**
+         * ПОЛНЫЙ СПИСОК КАРТОЧЕК В ТОЧНОМ ПОРЯДКЕ ПОЛЬЗОВАТЕЛЯ
+         * 14 основных нежных карточек + 4 особенные финальные карточки ("СПАСИБО", "ЧТО", "ТЫ", "ЕСТЬ")
+         */
+        const CARDS_DATA = [
+            {
+                text: "Не грусти",
+                sub: "Я всегда рядом с тобой",
+                icon: "🌤️",
+                gradient: "from-amber-50 via-rose-50 to-pink-100",
+                accent: "text-rose-900",
+                badgeBg: "bg-amber-100/80",
+                isFinale: false
+            },
+            {
+                text: "Ты самая добрая",
+                sub: "Твоё сердце согревает всё вокруг",
+                icon: "🕊️",
+                gradient: "from-pink-50 via-rose-100 to-purple-100",
+                accent: "text-rose-950",
+                badgeBg: "bg-pink-200/70",
+                isFinale: false
+            },
+            {
+                text: "Самая светлая",
+                sub: "Ты освещаешь даже самый пасмурный день",
+                icon: "✨",
+                gradient: "from-yellow-50 via-amber-50 to-rose-100",
+                accent: "text-amber-950",
+                badgeBg: "bg-yellow-200/70",
+                isFinale: false
+            },
+            {
+                text: "Самая нежная",
+                sub: "Как мягкое весеннее облачко",
+                icon: "🌸",
+                gradient: "from-rose-50 via-pink-100 to-fuchsia-100",
+                accent: "text-rose-950",
+                badgeBg: "bg-rose-200/70",
+                isFinale: false
+            },
+            {
+                text: "Самая крутая",
+                sub: "Восхищаюсь тобой каждую секунду",
+                icon: "😎",
+                gradient: "from-purple-50 via-pink-100 to-rose-100",
+                accent: "text-purple-950",
+                badgeBg: "bg-purple-200/70",
+                isFinale: false
+            },
+            {
+                text: "Самая умная",
+                sub: "С тобой невероятно интересно обо всём",
+                icon: "💡",
+                gradient: "from-sky-50 via-indigo-50 to-purple-100",
+                accent: "text-indigo-950",
+                badgeBg: "bg-sky-200/70",
+                isFinale: false
+            },
+            {
+                text: "Самая милая",
+                sub: "От твоей улыбки невозможно оторваться",
+                icon: "🧸",
+                gradient: "from-orange-50 via-rose-100 to-pink-100",
+                accent: "text-rose-950",
+                badgeBg: "bg-orange-200/70",
+                isFinale: false
+            },
+            {
+                text: "Самая чувственная",
+                sub: "Каждое мгновение с тобой — волшебство",
+                icon: "🦋",
+                gradient: "from-fuchsia-50 via-pink-100 to-rose-200",
+                accent: "text-fuchsia-950",
+                badgeBg: "bg-fuchsia-200/70",
+                isFinale: false
+            },
+            {
+                text: "Самая КРУТАЯ!",
+                sub: "Да-да, ещё раз, потому что это правда!",
+                icon: "🔥",
+                gradient: "from-rose-100 via-pink-200 to-amber-100",
+                accent: "text-rose-950",
+                badgeBg: "bg-rose-300/60",
+                isFinale: false
+            },
+            {
+                text: "Самая НУЖНАЯ!",
+                sub: "Без тебя мир был бы совсем другим",
+                icon: "✨",
+                gradient: "from-pink-100 via-rose-100 to-red-100",
+                accent: "text-rose-950",
+                badgeBg: "bg-pink-300/60",
+                isFinale: false
+            },
+            {
+                text: "Самая ВАЖНАЯ!",
+                sub: "Главное сокровище в моей жизни",
+                icon: "💎",
+                gradient: "from-violet-100 via-purple-100 to-pink-100",
+                accent: "text-purple-950",
+                badgeBg: "bg-violet-200/80",
+                isFinale: false
+            },
+            {
+                text: "Самая ПРЕКРАСНАЯ!",
+                sub: "Совершенство в каждой детали",
+                icon: "👑",
+                gradient: "from-amber-100 via-yellow-50 to-pink-100",
+                accent: "text-amber-950",
+                badgeBg: "bg-amber-200/80",
+                isFinale: false
+            },
+            {
+                text: "САМАЯ САМАЯ",
+                sub: "Лучше всех на всей планете",
+                icon: "🌟",
+                gradient: "from-rose-100 via-fuchsia-100 to-purple-100",
+                accent: "text-rose-950",
+                badgeBg: "bg-fuchsia-200/80",
+                isFinale: false
+            },
+            {
+                text: "Самая красивая и милая",
+                sub: "",
+                icon: "🌷",
+                gradient: "from-pink-100 via-rose-100 to-amber-100",
+                accent: "text-rose-950",
+                badgeBg: "bg-rose-200/80",
+                isFinale: false
+            },
+            // ОТДЕЛЬНЫЕ ФИНАЛЬНЫЕ КАРТОЧКИ (15 - 18)
+            {
+                text: "СПАСИБО",
+                sub: "От всего сердца...",
+                icon: "✨",
+                gradient: "from-rose-500 via-pink-500 to-rose-400",
+                accent: "text-white",
+                badgeBg: "bg-white/25",
+                isFinale: true,
+                stepLabel: "1 / 4"
+            },
+            {
+                text: "ЧТО",
+                sub: "В этом огромном мире...",
+                icon: "✨",
+                gradient: "from-pink-500 via-fuchsia-500 to-rose-500",
+                accent: "text-white",
+                badgeBg: "bg-white/25",
+                isFinale: true,
+                stepLabel: "2 / 4"
+            },
+            {
+                text: "ТЫ",
+                sub: "Именно такая, какая есть...",
+                icon: "✨",
+                gradient: "from-rose-500 via-red-400 to-amber-400",
+                accent: "text-white",
+                badgeBg: "bg-white/25",
+                isFinale: true,
+                stepLabel: "3 / 4"
+            },
+            {
+                text: "ЕСТЬ",
+                sub: "Да-да",
+                icon: "✨",
+                gradient: "from-rose-600 via-pink-500 to-amber-400",
+                accent: "text-white",
+                badgeBg: "bg-white/25",
+                isFinale: true,
+                stepLabel: "4 / 4"
+            }
+        ];
+
+        // Состояние приложения
+        let currentIndex = 0;
+        let isAnimating = false;
+
+        // DOM элементы
+        const welcomeScreen = document.getElementById('welcome-screen');
+        const welcomeCard = document.getElementById('welcome-card');
+        const startBtn = document.getElementById('start-btn');
+        const deckScreen = document.getElementById('deck-screen');
+        const cardsStack = document.getElementById('cards-stack');
+        const finalScreen = document.getElementById('final-screen');
+        const restartBtn = document.getElementById('restart-btn');
+        const topBar = document.getElementById('top-bar');
+        const bottomControls = document.getElementById('bottom-controls');
+        const progressFill = document.getElementById('progress-fill');
+        const progressText = document.getElementById('progress-text');
+        const btnUndo = document.getElementById('btn-undo');
+        const btnSwipeLeft = document.getElementById('btn-swipe-left');
+        const btnSwipeRight = document.getElementById('btn-swipe-right');
+
+        /**
+         * Проверка ориентации экрана для мобильных устройств (дополнительная защита к CSS)
+         */
+        function checkOrientation() {
+            const isMobileWidth = window.innerWidth <= 950;
+            const isLandscape = window.innerWidth > window.innerHeight;
+            if (isMobileWidth && isLandscape) {
+                document.body.classList.add('is-landscape-mobile');
+            } else {
+                document.body.classList.remove('is-landscape-mobile');
+            }
+        }
+        window.addEventListener('resize', checkOrientation);
+        window.addEventListener('orientationchange', checkOrientation);
+        checkOrientation();
+
+        /**
+         * Генератор милых вылетающих частиц (сердечки, звёздочки, лепестки)
+         */
+        function spawnParticles(originX, originY, count = 10) {
+            const emojis = ['💖', '💕', '✨', '🌸', '💗', '🥰', '⭐'];
+            for (let i = 0; i < count; i++) {
+                const el = document.createElement('div');
+                el.className = 'particle text-2xl select-none';
+                el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+
+                const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.6;
+                const distance = 70 + Math.random() * 110;
+                const tx = Math.cos(angle) * distance;
+                const ty = Math.sin(angle) * distance - 40;
+                const rot = (Math.random() - 0.5) * 90;
+                const dur = 0.85 + Math.random() * 0.45;
+
+                el.style.left = `${originX}px`;
+                el.style.top = `${originY}px`;
+                el.style.setProperty('--tx', `${tx}px`);
+                el.style.setProperty('--ty', `${ty}px`);
+                el.style.setProperty('--rot', `${rot}deg`);
+                el.style.setProperty('--dur', `${dur}s`);
+
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), dur * 1000 + 50);
+            }
+        }
+
+        /**
+         * Инициализация механики перетаскивания (Pointer Events) для любой верхней карточки
+         */
+        function attachSwipePhysics(cardEl, onSwipedCallback) {
+            let startX = 0;
+            let startY = 0;
+            let currentX = 0;
+            let currentY = 0;
+            let dragging = false;
+
+            const leftBadge = cardEl.querySelector('.badge-left');
+            const rightBadge = cardEl.querySelector('.badge-right');
+
+            function onPointerDown(e) {
+                // Игнорируем клик по кнопке внутри карточки
+                if (e.target.closest('button')) return;
+                if (isAnimating) return;
+
+                dragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                currentX = 0;
+                currentY = 0;
+                cardEl.classList.add('is-dragging');
+                cardEl.setPointerCapture(e.pointerId);
+            }
+
+            function onPointerMove(e) {
+                if (!dragging) return;
+                currentX = e.clientX - startX;
+                currentY = (e.clientY - startY) * 0.35; // Лёгкое следование по вертикали
+
+                const rotate = currentX * 0.065;
+                cardEl.style.transform = `translate3d(${currentX}px, ${currentY}px, 0) rotate(${rotate}deg)`;
+
+                // Плавное проявление милых стикеров при наклоне карточки
+                const progress = Math.min(Math.abs(currentX) / 90, 1);
+                if (currentX < -15 && leftBadge) {
+                    leftBadge.style.opacity = progress;
+                    if (rightBadge) rightBadge.style.opacity = 0;
+                } else if (currentX > 15 && rightBadge) {
+                    rightBadge.style.opacity = progress;
+                    if (leftBadge) leftBadge.style.opacity = 0;
+                } else {
+                    if (leftBadge) leftBadge.style.opacity = 0;
+                    if (rightBadge) rightBadge.style.opacity = 0;
+                }
+            }
+
+            function onPointerUp(e) {
+                if (!dragging) return;
+                dragging = false;
+                cardEl.classList.remove('is-dragging');
+
+                const threshold = Math.min(window.innerWidth * 0.24, 95);
+                if (Math.abs(currentX) > threshold) {
+                    const direction = currentX > 0 ? 1 : -1;
+                    flyCardOut(cardEl, direction, onSwipedCallback);
+                } else {
+                    // Возвращаем карточку пружинисто на место
+                    cardEl.style.transform = 'translate3d(0, 0, 0) rotate(0deg)';
+                    if (leftBadge) leftBadge.style.opacity = 0;
+                    if (rightBadge) rightBadge.style.opacity = 0;
+                }
+            }
+
+            cardEl.addEventListener('pointerdown', onPointerDown);
+            cardEl.addEventListener('pointermove', onPointerMove);
+            cardEl.addEventListener('pointerup', onPointerUp);
+            cardEl.addEventListener('pointercancel', onPointerUp);
+        }
+
+        /**
+         * Анимация улёта карточки влево (-1) или вправо (+1)
+         */
+        function flyCardOut(cardEl, direction, onComplete) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const rect = cardEl.getBoundingClientRect();
+            spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, 10);
+
+            const flyX = direction * (window.innerWidth + 220);
+            const flyRotate = direction * 28;
+            cardEl.style.transform = `translate3d(${flyX}px, 40px, 0) rotate(${flyRotate}deg)`;
+            cardEl.style.opacity = '0';
+
+            setTimeout(() => {
+                isAnimating = false;
+                if (typeof onComplete === 'function') {
+                    onComplete(direction);
+                }
+            }, 310);
+        }
+
+        /**
+         * Переход от приветственного экрана к колоде карточек
+         */
+        function enterDeck() {
+            welcomeScreen.classList.add('hidden');
+            deckScreen.classList.remove('hidden');
+            deckScreen.classList.add('flex');
+
+            topBar.classList.remove('opacity-0', 'pointer-events-none');
+            bottomControls.classList.remove('opacity-0', 'pointer-events-none');
+
+            currentIndex = 0;
+            renderDeck();
+        }
+
+        // Разрешаем свайпнуть саму приветственную карточку или нажать кнопку "Начать"
+        attachSwipePhysics(welcomeCard, () => {
+            enterDeck();
+        });
+        startBtn.addEventListener('click', () => {
+            flyCardOut(welcomeCard, 1, () => {
+                enterDeck();
+            });
+        });
+
+        /**
+         * Обновление индикатора прогресса и состояния кнопки "Назад"
+         */
+        function updateUI() {
+            const total = CARDS_DATA.length;
+            const displayNum = Math.min(currentIndex + 1, total);
+            const percent = Math.round((currentIndex / total) * 100);
+
+            progressText.textContent = `${displayNum} / ${total}`;
+            progressFill.style.width = `${percent}%`;
+            btnUndo.disabled = currentIndex === 0;
+        }
+
+        /**
+         * Отрисовка стопки карточек (верхняя активная + 2 фоновые для эффекта глубины)
+         */
+        function renderDeck() {
+            cardsStack.innerHTML = '';
+            updateUI();
+
+            if (currentIndex >= CARDS_DATA.length) {
+                showFinalScreen();
+                return;
+            }
+
+            // Отрисовываем до 3 карточек в стопке (снизу вверх, чтобы текущая была сверху)
+            const visibleCount = Math.min(3, CARDS_DATA.length - currentIndex);
+            for (let offset = visibleCount - 1; offset >= 0; offset--) {
+                const cardIndex = currentIndex + offset;
+                const data = CARDS_DATA[cardIndex];
+                const cardEl = createCardElement(data, offset);
+                cardsStack.appendChild(cardEl);
+
+                // Только самая верхняя карточка (offset === 0) интерактивна для свайпа
+                if (offset === 0) {
+                    attachSwipePhysics(cardEl, () => {
+                        currentIndex++;
+                        renderDeck();
+                    });
+                }
+            }
+        }
+
+        /**
+         * Создание DOM-элемента одной карточки
+         */
+        function createCardElement(data, stackOffset) {
+            const card = document.createElement('div');
+            const scale = 1 - stackOffset * 0.045;
+            const translateY = stackOffset * 14;
+            const opacity = stackOffset === 0 ? 1 : 0.85 - stackOffset * 0.15;
+
+            const borderClass = data.isFinale
+                ? 'border-2 border-white/80 shadow-[0_22px_55px_rgba(244,63,94,0.38)] card-shimmer'
+                : 'border-2 border-white shadow-[0_18px_45px_rgba(244,63,94,0.16)]';
+
+            card.className = `swipe-card absolute inset-0 rounded-[2rem] bg-gradient-to-br ${data.gradient} ${borderClass} p-7 flex flex-col items-center justify-between text-center overflow-hidden ${stackOffset === 0 ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'}`;
+            card.style.zIndex = 30 - stackOffset;
+            card.style.transform = `translate3d(0, ${translateY}px, 0) scale(${scale})`;
+            card.style.opacity = opacity;
+
+            // Всплывающие бейджи при свайпе влево/вправо
+            const badgeStyle = data.isFinale
+                ? 'bg-white text-rose-600 border-white'
+                : 'bg-white/95 text-rose-500 border-rose-200';
+
+            card.innerHTML = `
+                <!-- Стикер при свайпе влево -->
+                <div class="badge-left opacity-0 transition-opacity duration-150 absolute top-6 right-6 z-20 px-3.5 py-1.5 rounded-2xl border-2 ${badgeStyle} font-display font-bold text-sm rotate-12 shadow-md pointer-events-none">
+                    Ценю ✨
+                </div>
+
+                <!-- Стикер при свайпе вправо -->
+                <div class="badge-right opacity-0 transition-opacity duration-150 absolute top-6 left-6 z-20 px-3.5 py-1.5 rounded-2xl border-2 ${badgeStyle} font-display font-bold text-sm -rotate-12 shadow-md pointer-events-none">
+                    Уважаю ✨
+                </div>
+
+                <!-- Верхняя часть карточки -->
+                <div class="w-full flex items-center justify-between">
+                    <span class="text-xs font-extrabold uppercase tracking-wider px-3 py-1 rounded-full ${data.isFinale ? 'bg-white/20 text-white' : 'bg-white/75 text-rose-500'}">
+                        ${data.isFinale ? `Финал • ${data.stepLabel}` : 'Комплимент'}
+                    </span>
+                    <span class="text-lg ${data.isFinale ? 'text-white/90' : 'text-rose-400'}">
+                        ${data.isFinale ? '★' : '👍'}
+                    </span>
+                </div>
+
+                <!-- Центральная иконка и главная фраза -->
+                <div class="my-auto flex flex-col items-center px-1">
+                    <div class="w-24 h-24 rounded-3xl ${data.badgeBg} backdrop-blur-sm border border-white/60 shadow-inner flex items-center justify-center mb-6 ${data.isFinale ? 'animate-heart-pulse' : ''}">
+                        <span class="text-5xl drop-shadow-sm">${data.icon}</span>
+                    </div>
+
+                    <h2 class="font-display ${data.isFinale ? 'text-3xl sm:text-4xl tracking-wide' : 'text-2xl sm:text-3xl'} font-bold ${data.accent} leading-tight mb-3 drop-shadow-xs">
+                        ${data.text}
+                    </h2>
+
+                    <p class="text-sm sm:text-base font-bold ${data.isFinale ? 'text-pink-100' : 'text-rose-700/80'} max-w-[240px] leading-snug">
+                        ${data.sub}
+                    </p>
+                </div>
+
+                <!-- Нижняя подсказка -->
+                <div class="w-full flex items-center justify-center gap-2 text-xs font-bold ${data.isFinale ? 'text-white/80' : 'text-rose-400'}">
+                    <span>← свайпни в любую сторону →</span>
+                </div>
+            `;
+
+            return card;
+        }
+
+        /**
+         * Показ финального поздравительного экрана
+         */
+        function showFinalScreen() {
+            deckScreen.classList.add('hidden');
+            deckScreen.classList.remove('flex');
+            bottomControls.classList.add('opacity-0', 'pointer-events-none');
+            progressFill.style.width = '100%';
+
+            finalScreen.classList.remove('hidden');
+            finalScreen.classList.add('flex');
+
+            // Праздничный салют из сердечек
+            const cx = window.innerWidth / 2;
+            const cy = window.innerHeight / 2;
+            spawnParticles(cx, cy, 22);
+            setTimeout(() => spawnParticles(cx - 60, cy - 40, 14), 280);
+            setTimeout(() => spawnParticles(cx + 60, cy - 40, 14), 520);
+        }
+
+        /**
+         * Обработка кнопок управления внизу экрана
+         */
+        function triggerTopCardSwipe(direction) {
+            if (isAnimating || currentIndex >= CARDS_DATA.length) return;
+            const topCard = cardsStack.lastElementChild;
+            if (!topCard) return;
+
+            flyCardOut(topCard, direction, () => {
+                currentIndex++;
+                renderDeck();
+            });
+        }
+
+        btnSwipeLeft.addEventListener('click', () => triggerTopCardSwipe(-1));
+        btnSwipeRight.addEventListener('click', () => triggerTopCardSwipe(1));
+
+        btnUndo.addEventListener('click', () => {
+            if (isAnimating || currentIndex <= 0) return;
+            currentIndex--;
+            renderDeck();
+        });
+
+        restartBtn.addEventListener('click', () => {
+            finalScreen.classList.add('hidden');
+            finalScreen.classList.remove('flex');
+
+            deckScreen.classList.remove('hidden');
+            deckScreen.classList.add('flex');
+            bottomControls.classList.remove('opacity-0', 'pointer-events-none');
+
+            currentIndex = 0;
+            renderDeck();
+        });
+    </script>
+</body>
+</html>
